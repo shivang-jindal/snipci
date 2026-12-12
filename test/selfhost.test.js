@@ -17,7 +17,10 @@ test('every README fence is either runnable or explicitly skipped with a reason'
   const snippets = JSON.parse(res.stdout).snippets;
   assert.ok(snippets.length >= 5, `expected the known README fences, saw ${snippets.length}`);
 
-  const annotatedSkipReasons = new Set(['docs-demo', 'sample-output', 'architecture-diagram', 'command-menu']);
+  const annotatedSkipReasons = new Set([
+    'docs-demo', 'sample-output', 'architecture-diagram', 'command-menu',
+    'install', 'demo',
+  ]);
   for (const s of snippets) {
     if (s.run) continue;
     assert.ok(

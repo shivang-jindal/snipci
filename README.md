@@ -1,11 +1,28 @@
 # snipci — docs that don't lie
 
+[![ci](https://github.com/shivang-jindal/snipci/actions/workflows/ci.yml/badge.svg)](https://github.com/shivang-jindal/snipci/actions/workflows/ci.yml)
+
 > **CI that runs every code snippet in your README, docs, and docstrings.**
 > Ship a badge the day your examples start rotting.
 
 **Archetype:** CLI + GitHub Action + badge · **Buzz:** 🔥🔥🔥🔥🔥 · **Build speed:** Fast
 
 ---
+
+## Install
+
+Requires Node.js >= 20. Zero dependencies — nothing to install besides this package.
+
+```bash snipci="skip reason=install"
+npm install -g snipci    # or: npx snipci --help (no install)
+snipci --help
+```
+
+## 60-second demo
+
+```bash snipci="skip reason=demo"
+node src/cli.js run README.md
+```
 
 ## The problem
 

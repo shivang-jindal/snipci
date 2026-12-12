@@ -129,6 +129,16 @@ export function createExec({ spawnImpl = spawn, platform = process.platform } = 
         ? setTimeout(() => {
             timedOut = true;
             killTree(child.pid, { platform, spawnImpl });
+            // taskkill handles descendants, but it returns asynchronously.
+            // Terminate the direct child immediately so its open pipe handles
+            // cannot keep the caller waiting for the child timer to elapse.
+            if (platform === 'win32') {
+              try { child.kill('SIGKILL'); } catch { /* already exited */ }
+            }
+            // A grandchild can hold the stdio pipes open after the tree is
+            // signalled; 'close' may never arrive. Release the caller after a
+            // bounded grace period instead of hanging forever.
+            setTimeout(() => { if (timedOut && !settled) done(null); }, 8000).unref?.();
           }, timeoutMs)
         : null;
 

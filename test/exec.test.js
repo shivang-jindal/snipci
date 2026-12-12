@@ -52,7 +52,7 @@ test('exec reports non-zero exits', async () => {
 test('exec kills on timeout and flags timedOut', async () => {
   const exec = createExec();
   const started = Date.now();
-  const result = await exec(process.execPath, ['-e', 'setTimeout(() => {}, 10000)'], {
+  const result = await exec(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], {
     env: cleanEnv(process.env),
     cwd: os.tmpdir(),
     timeoutMs: 500,
