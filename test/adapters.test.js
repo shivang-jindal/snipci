@@ -110,3 +110,11 @@ test('toBashPath: WSL needs /mnt/<drive>, Git Bash /<drive>, POSIX untouched', (
   assert.equal(toBashPath(win, 'C:\\Program Files\\Git\\bin\\bash.exe'), '/c/Users/dev/AppData/Local/Temp/snipci-x/snippet.sh');
   assert.equal(toBashPath('/tmp/snipci-x/snippet.sh', '/bin/bash'), '/tmp/snipci-x/snippet.sh');
 });
+
+test('toBashPath: extended-length prefix, lowercase drive, UNC passthrough', () => {
+  assert.equal(toBashPath('\\\\?\\C:\\a\\f.sh', 'C:\\Windows\\System32\\bash.exe'), '/mnt/c/a/f.sh');
+  assert.equal(toBashPath('\\\\?\\D:\\a\\f.sh', 'C:\\Program Files\\Git\\bin\\bash.exe'), '/d/a/f.sh');
+  assert.equal(toBashPath('c:\\a\\f.sh', 'C:\\Windows\\System32\\bash.exe'), '/mnt/c/a/f.sh');
+  // UNC has no drive: pass it through as //server/share (MSYS understands it).
+  assert.equal(toBashPath('\\\\server\\share\\f.sh', 'C:\\Program Files\\Git\\bin\\bash.exe'), '//server/share/f.sh');
+});

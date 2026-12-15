@@ -39,8 +39,11 @@ export function looksLikeTypeScript(code) {
  * exposes them as /<drive>. Any other path is returned with forward slashes.
  */
 export function toBashPath(winPath, bashPath = '') {
-  const m = /^([A-Za-z]):[\\/](.*)$/.exec(winPath);
-  if (!m) return winPath.replace(/\\/g, '/');
+  // Extended-length paths (\\?\C:\...) are a Win32 API detail: strip the
+  // prefix before translating, or the shell receives `//?/C:/...`.
+  const normalized = String(winPath).replace(/^\\\\\?\\/, '');
+  const m = /^([A-Za-z]):[\\/](.*)$/.exec(normalized);
+  if (!m) return normalized.replace(/\\/g, '/');
   const drive = m[1].toLowerCase();
   const rest = m[2].replace(/\\/g, '/');
   const isWsl = /[\\/]system32[\\/]bash\.exe$/i.test(bashPath);
