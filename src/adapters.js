@@ -33,6 +33,20 @@ export function looksLikeTypeScript(code) {
   return TS_PATTERNS.some((re) => re.test(code));
 }
 
+/**
+ * Translate a Windows absolute path into the form the given bash expects.
+ * WSL bash (the System32 stub) mounts drives under /mnt/<drive>; Git Bash
+ * exposes them as /<drive>. Any other path is returned with forward slashes.
+ */
+export function toBashPath(winPath, bashPath = '') {
+  const m = /^([A-Za-z]):[\\/](.*)$/.exec(winPath);
+  if (!m) return winPath.replace(/\\/g, '/');
+  const drive = m[1].toLowerCase();
+  const rest = m[2].replace(/\\/g, '/');
+  const isWsl = /[\\/]system32[\\/]bash\.exe$/i.test(bashPath);
+  return isWsl ? `/mnt/${drive}/${rest}` : `/${drive}/${rest}`;
+}
+
 /** POSIX-only fallback when PATH lookup fails. */
 export function resolveBashPath(ctx) {
   const found = ctx.which('bash');

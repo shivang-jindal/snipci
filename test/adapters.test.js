@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildExecution, looksLikeTypeScript, resolveBashPath } from '../src/adapters.js';
+import { buildExecution, looksLikeTypeScript, resolveBashPath, toBashPath } from '../src/adapters.js';
 
 function makeCtx({ platform = 'linux', whichResult = {}, existingFiles = [] } = {}) {
   return {
@@ -102,4 +102,11 @@ test('TypeScript pattern coverage stays conservative (JS-looking stays JS)', () 
   assert.equal(looksLikeTypeScript('for (const x of xs) { x.go(); }'), false);
   assert.equal(looksLikeTypeScript('import type { Foo } from "./foo";'), true);
   assert.equal(looksLikeTypeScript('let total: number = 0;'), true);
+});
+
+test('toBashPath: WSL needs /mnt/<drive>, Git Bash /<drive>, POSIX untouched', () => {
+  const win = 'C:\\Users\\dev\\AppData\\Local\\Temp\\snipci-x\\snippet.sh';
+  assert.equal(toBashPath(win, 'C:\\Windows\\System32\\bash.exe'), '/mnt/c/Users/dev/AppData/Local/Temp/snipci-x/snippet.sh');
+  assert.equal(toBashPath(win, 'C:\\Program Files\\Git\\bin\\bash.exe'), '/c/Users/dev/AppData/Local/Temp/snipci-x/snippet.sh');
+  assert.equal(toBashPath('/tmp/snipci-x/snippet.sh', '/bin/bash'), '/tmp/snipci-x/snippet.sh');
 });

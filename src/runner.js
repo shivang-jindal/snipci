@@ -5,6 +5,7 @@
 import path from 'node:path';
 import { cleanEnv } from './exec.js';
 import { checkExpectations } from './assert.js';
+import { toBashPath } from './adapters.js';
 
 function baseResult(snippet) {
   return {
@@ -46,7 +47,14 @@ export async function runSnippet(snippet, ctx) {
     }
 
     const fileArgs = new Set(execution.files.map((f) => f.name));
-    const args = execution.args.map((a) => (fileArgs.has(a) ? path.join(workdir, a) : a));
+    // A POSIX shell on Windows cannot open `C:\...` paths: WSL bash needs
+    // /mnt/c/..., Git Bash /c/.... Translate file arguments for bash only.
+    const isWinBash = ctx.platform === 'win32' && /[\\/]bash(?:\.exe)?$/i.test(execution.command);
+    const args = execution.args.map((a) => {
+      if (!fileArgs.has(a)) return a;
+      const abs = path.join(workdir, a);
+      return isWinBash ? toBashPath(abs, execution.command) : abs;
+    });
 
     let cwd = workdir;
     if (meta.cwd) {
