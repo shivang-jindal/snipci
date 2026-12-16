@@ -59,6 +59,16 @@ export async function runSnippet(snippet, ctx) {
     let cwd = workdir;
     if (meta.cwd) {
       cwd = path.resolve(ctx.root, meta.cwd);
+      // Directives reject `..` lexically, but resolve again here: a path like
+      // `C:relative` on Windows or a hand-built snippet can still land outside
+      // the checkout. Never run a snippet in an arbitrary directory.
+      const rel = path.relative(ctx.root, cwd);
+      if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+        result.status = 'error';
+        result.failure = { phase: 'sandbox', message: `cwd escapes the repository root: ${meta.cwd}` };
+        result.durationMs = Math.max(0, ctx.now() - started);
+        return result;
+      }
       if (!ctx.fs.existsSync(cwd)) {
         result.status = 'error';
         result.failure = { phase: 'sandbox', message: `cwd not found: ${meta.cwd}` };

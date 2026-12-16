@@ -128,6 +128,12 @@ function validateFields(meta, loc) {
     if (path.isAbsolute(meta.cwd)) {
       throw directiveError(`"cwd" must be relative to the repository root (got "${meta.cwd}")`, loc);
     }
+    // Lexical containment: `docs/../..` climbs out of the repo even though it
+    // is relative. The runner re-checks after resolving (defense in depth).
+    const normalized = path.normalize(meta.cwd);
+    if (normalized === '..' || normalized.startsWith(`..${path.sep}`)) {
+      throw directiveError(`"cwd" must stay inside the repository root (got "${meta.cwd}")`, loc);
+    }
   }
   if (meta.expectRegex !== undefined) {
     try {
