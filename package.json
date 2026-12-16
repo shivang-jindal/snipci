@@ -4,7 +4,7 @@
   "description": "CI that runs every code snippet in your README, docs, and docstrings.",
   "type": "module",
   "bin": {
-    "snipci": "./src/cli.js"
+    "snipci": "src/cli.js"
   },
   "scripts": {
     "test": "node --test test/"
