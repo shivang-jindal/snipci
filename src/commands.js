@@ -171,7 +171,7 @@ export function initCommand(opts, io) {
   io.stdout.write('    expect-error            expects exit 1 with non-empty stderr\n');
   io.stdout.write('    timeout=<s>             per-snippet timeout (default 30, max 300)\n');
   io.stdout.write('    id=<stable>             stable id override (baselines, reporting)\n');
-  io.stdout.write('    cwd=<path>              working directory relative to the repo root\n');
+  io.stdout.write('    cwd=<path>              working directory relative to the repo root (inside it)\n');
   io.stdout.write('\nUnknown directives are hard errors naming file:line — typos never silently skip.\n');
   io.stdout.write('Next: snipci run   (then wire `snipci check` into CI)\n');
   return 0;
@@ -214,5 +214,6 @@ in first-line comments (// snipci: run, # snipci: skip, <!-- snipci: run -->):
   run · skip [reason=…] · expect=<string> · expect-regex=<re>
   expect-exit=<n> · expect-error · timeout=<s> · id=<stable> · cwd=<path>
 Unknown directives are hard errors naming file:line — typos never silently skip.
+Conflicting repeats of a directive across inline lines are errors too.
 `);
 }

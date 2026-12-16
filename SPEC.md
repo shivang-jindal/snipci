@@ -34,7 +34,7 @@ line comment inside the block.
 |-----------|---------|
 | `run` | execute (default for `lang` blocks in docs listed under `paths`, if `default=run`) |
 | `skip [reason=…]` | never run; reason printed in report |
-| `cwd=<path>` | working directory relative to repo root |
+| `cwd=<path>` | working directory relative to repo root (must resolve inside it) |
 | `env=K=V,K2=V2` | extra env vars (values must be literal; no secret interpolation) |
 | `expect=<string>` | exact stdout match after trim + line-ending normalization |
 | `expect-regex=<re>` | regex match on stdout |
@@ -53,6 +53,8 @@ first lines for languages where fence-meta is awkward (e.g. notebooks).
 
 **Precedence:** inline directive > fence meta > config default. Unknown
 directives are hard errors (typo protection — silent ignores are how docs lie).
+Repeating a directive across inline lines with a different value is also an
+error; identical repeats are ignored.
 
 ## 3. Configuration
 

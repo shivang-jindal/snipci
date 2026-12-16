@@ -171,7 +171,7 @@ Zero runtime dependencies — Node ≥ 20 only. No `npm install`, no lockfile.
 node src/cli.js --help          # usage, directives, exit codes
 node src/cli.js run README.md   # self-hosting gate (also asserted by the test suite)
 node src/cli.js check           # CI gate: exit 1 on failures not in the baseline
-node --test test/               # 83 tests (parser, fixture, env-isolation, exit-code, self-tests)
+node --test test/               # 87 tests (parser, fixture, env-isolation, exit-code, self-tests)
 ```
 
 (`run-tests.js` + `test/package.json` are a portability shim: on Node ≥ 21 the
@@ -188,18 +188,19 @@ console.log("snipci: docs do not lie");
 
 ## v0 status
 
-**Shipped, covered by 83 passing tests:**
+**Shipped, covered by 87 passing tests:**
 
 - Markdown fence extraction: ` ``` `/`~~~` fences ≥ 3 long, info strings,
   nested blocks (4-backtick demos keep their inner fences), CRLF/CR input,
   unclosed fences; stable snippet ids = hash(path + heading anchor + content)
 - Directives: `run`, `skip [reason=…]`, `expect=<string>` (exact after trim +
   CRLF normalization), `expect-regex=<re>`, `expect-exit=<n>`, `expect-error`,
-  `timeout=<s>` (default 30, max 300), `id=<stable>`, `cwd=<path>` — written
-  either as `snipci="run timeout=10 expect='ok'"` inside the fence info string
-  or as first-line comments (`# snipci: skip`, `// snipci: expect "pong"`,
-  `<!-- snipci: run -->`); inline beats fence meta; unknown directives are hard
-  errors naming `file:line`
+  `timeout=<s>` (default 30, max 300), `id=<stable>`, `cwd=<path>` (confined to
+  the repo root) — written either as `snipci="run timeout=10 expect='ok'"`
+  inside the fence info string or as first-line comments (`# snipci: skip`,
+  `// snipci: expect "pong"`, `<!-- snipci: run -->`); inline beats fence meta;
+  unknown directives, and repeats of one directive across inline lines with
+  different values, are hard errors naming `file:line`
 - Adapters: JavaScript → temp `.mjs`; TypeScript runs only when the fence is
   actually plain JS, otherwise `skipped: no-runtime` (v0 does not strip types);
   bash → `no-bash` unless a shell is found (win32 needs Git Bash etc.);
