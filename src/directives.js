@@ -12,6 +12,20 @@ const ACTIONS = new Set(['run', 'skip']);
 const NO_VALUE = new Set(['run', 'skip', 'expect-error']);
 const VALUE_KEYS = new Set(['expect', 'expect-regex', 'expect-exit', 'timeout', 'id', 'cwd', 'reason']);
 
+// Directive key → canonical meta field (used by the parser and by the
+// cross-line inline merge, which needs to name the offending directive).
+const FIELD_BY_KEY = {
+  expect: 'expect',
+  'expect-regex': 'expectRegex',
+  'expect-exit': 'expectExit',
+  'expect-error': 'expectError',
+  timeout: 'timeout',
+  id: 'id',
+  cwd: 'cwd',
+  reason: 'reason',
+};
+const KEY_BY_FIELD = Object.fromEntries(Object.entries(FIELD_BY_KEY).map(([key, field]) => [field, key]));
+
 // ---------------------------------------------------------------------------
 // Tokenizer (quote-aware; shared by info strings and directive text)
 // ---------------------------------------------------------------------------
@@ -176,16 +190,7 @@ export function parseDirectiveText(text, loc = {}) {
       continue;
     }
 
-    const field = {
-      expect: 'expect',
-      'expect-regex': 'expectRegex',
-      'expect-exit': 'expectExit',
-      'expect-error': 'expectError',
-      timeout: 'timeout',
-      id: 'id',
-      cwd: 'cwd',
-      reason: 'reason',
-    }[key];
+    const field = FIELD_BY_KEY[key];
 
     if (Object.prototype.hasOwnProperty.call(meta, field)) {
       throw directiveError(`duplicate directive "${key}"`, loc);
@@ -240,16 +245,35 @@ export function parseInfoString(info, loc = {}) {
 const INLINE_HASH_RE = /^\s*(?:#|\/\/|--|;)[ \t]*snipci:[ \t]*(.*)$/;
 const INLINE_HTML_RE = /^\s*<!--[ \t]*snipci:[ \t]*(.*?)-->\s*$/;
 
-/** Collect `snipci:` directives from comment lines within the first 5 lines. */
+/**
+ * Collect `snipci:` directives from comment lines within the first 5 lines.
+ * Directives from different lines merge per field; repeating a field with a
+ * different value is an error (identical repeats are harmless). Silent
+ * last-one-wins would make the effective directive depend on line order.
+ */
 export function parseInlineDirectives(content, { file, startLine } = {}) {
   const merged = {};
+  const setOn = new Map(); // canonical field → line that set it
   const lines = String(content ?? '').split('\n');
   const limit = Math.min(lines.length, 5);
   for (let k = 0; k < limit; k++) {
     const m = INLINE_HASH_RE.exec(lines[k]) ?? INLINE_HTML_RE.exec(lines[k]);
     if (!m) continue;
-    const loc = { file, line: startLine != null ? startLine + k : undefined };
-    Object.assign(merged, parseDirectiveText(m[1], loc));
+    const line = startLine != null ? startLine + k : undefined;
+    const loc = { file, line };
+    const parsed = parseDirectiveText(m[1], loc);
+    for (const [field, value] of Object.entries(parsed)) {
+      if (Object.prototype.hasOwnProperty.call(merged, field) && merged[field] !== value) {
+        const name = field === 'action' ? 'run/skip' : KEY_BY_FIELD[field];
+        const where = (n) => (n != null ? `line ${n}` : 'an earlier line');
+        throw directiveError(
+          `conflicting inline directives "${name}": ${JSON.stringify(merged[field])} on ${where(setOn.get(field))} vs ${JSON.stringify(value)} on ${where(line)}`,
+          loc,
+        );
+      }
+      merged[field] = value;
+      setOn.set(field, line);
+    }
   }
   return merged;
 }

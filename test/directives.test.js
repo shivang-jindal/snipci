@@ -123,6 +123,37 @@ test('id directive validation', () => {
   assert.throws(() => parseDirectiveText('id=bad!id', { file: 'a.md', line: 1 }), /invalid id/);
 });
 
+test('conflicting inline directives across lines are errors', () => {
+  // different fields merge fine
+  assert.deepEqual(
+    parseInlineDirectives('// snipci: run\n// snipci: timeout=5', { file: 'd.md', startLine: 3 }),
+    { action: 'run', timeout: '5' },
+  );
+  // identical repeats are harmless
+  assert.deepEqual(
+    parseInlineDirectives('// snipci: run\n// snipci: run', { file: 'd.md', startLine: 1 }),
+    { action: 'run' },
+  );
+  // a different value is a hard error at the second line
+  assert.throws(
+    () => parseInlineDirectives('// snipci: expect=one\n// snipci: expect=two', { file: 'd.md', startLine: 2 }),
+    (err) => {
+      assert.match(err.message, /conflicting inline directives "expect"/);
+      assert.match(err.message, /"one" on line 2 vs "two" on line 3/);
+      assert.equal(err.location, 'd.md:3');
+      return true;
+    },
+  );
+  assert.throws(
+    () => parseInlineDirectives('# snipci: run\n# snipci: skip', { file: 'd.md', startLine: 8 }),
+    /conflicting inline directives "run\/skip"/,
+  );
+  assert.throws(
+    () => parseInlineDirectives('<!-- snipci: timeout=1 -->\n<!-- snipci: timeout=2 -->', { file: 'd.md', startLine: 1 }),
+    /conflicting inline directives "timeout"/,
+  );
+});
+
 test('stable ids: deterministic, sensitive to path/anchor/content', () => {
   const doc1 = ['# Install', '', '```js', 'runA();', '```'].join('\n');
   const a = buildSnippet(fenceFrom(doc1, 'doc.md'), { file: 'doc.md', repoPath: 'doc.md' });
