@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { runCli, tmpDir, writeFixture, FIXTURES, BASE } from './helpers.js';
+import { parseArgs } from '../src/args.js';
 
 test('--help exits 0 and documents commands, directives, exit codes', () => {
   const res = runCli(['--help']);
@@ -28,6 +29,22 @@ test('usage errors exit 2: missing command, unknown command, unknown option, bad
     assert.equal(res.code, 2, `args=${JSON.stringify(args)} → ${res.stderr}`);
     assert.match(res.stderr, /snipci:/);
     assert.doesNotMatch(res.stderr, /^\s+at /m, 'no stack traces for usage errors');
+  }
+});
+
+test('flags match exactly: --formatx/--jobsx/--configx are unknown options', () => {
+  assert.equal(parseArgs(['run', '--format=json']).format, 'json');
+  assert.equal(parseArgs(['run', '--format', 'json']).format, 'json');
+  assert.equal(parseArgs(['run', '--jobs=2']).jobs, 2);
+  assert.equal(parseArgs(['run', '--config=cfg.json']).configPath, 'cfg.json');
+
+  for (const args of [
+    ['run', '--formatx', 'json'],
+    ['run', '--formatx=json'],
+    ['run', '--jobsx', '2'],
+    ['run', '--configx', 'cfg.json'],
+  ]) {
+    assert.throws(() => parseArgs(args), /unknown option/, JSON.stringify(args));
   }
 });
 

@@ -32,6 +32,11 @@ function takeValue(argv, i, flag) {
   return { value: argv[i + 1], next: i + 2 };
 }
 
+// Exact flag match: `--format`/`--format=json` are ours; `--formatx` is not.
+function isFlag(arg, flag) {
+  return arg === flag || arg.startsWith(`${flag}=`);
+}
+
 export function parseArgs(argv) {
   const opts = defaultOptions();
   let sawDoubleDash = false;
@@ -92,7 +97,7 @@ export function parseArgs(argv) {
       opts.color = 'never';
       continue;
     }
-    if (arg.startsWith('--format')) {
+    if (isFlag(arg, '--format')) {
       const { value, next } = takeValue(argv, i, '--format');
       if (!FORMATS.includes(value)) {
         throw usageError(`unsupported format "${value}" (v0 supports: ${FORMATS.join(', ')})`);
@@ -101,7 +106,7 @@ export function parseArgs(argv) {
       i = next - 1;
       continue;
     }
-    if (arg.startsWith('--jobs')) {
+    if (isFlag(arg, '--jobs')) {
       const { value, next } = takeValue(argv, i, '--jobs');
       if (!/^\d+$/.test(value) || Number(value) < 1) {
         throw usageError(`--jobs must be a positive integer (got "${value}")`);
@@ -110,7 +115,7 @@ export function parseArgs(argv) {
       i = next - 1;
       continue;
     }
-    if (arg.startsWith('--config')) {
+    if (isFlag(arg, '--config')) {
       const { value, next } = takeValue(argv, i, '--config');
       if (value === '') throw usageError('--config requires a path');
       opts.configPath = value;
