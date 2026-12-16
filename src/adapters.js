@@ -39,9 +39,16 @@ export function looksLikeTypeScript(code) {
  * exposes them as /<drive>. Any other path is returned with forward slashes.
  */
 export function toBashPath(winPath, bashPath = '') {
-  // Extended-length paths (\\?\C:\...) are a Win32 API detail: strip the
-  // prefix before translating, or the shell receives `//?/C:/...`.
-  const normalized = String(winPath).replace(/^\\\\\?\\/, '');
+  // Extended-length paths are a Win32 API detail. `\\?\C:\...` maps like a
+  // drive path; `\\?\UNC\server\share` is a UNC path without the prefix.
+  // Volume-GUID paths (`\\?\Volume{...}`) have no POSIX equivalent and are
+  // passed through with forward slashes rather than silently mangled.
+  let normalized = String(winPath);
+  if (/^\\\\\?\\UNC\\/i.test(normalized)) {
+    normalized = `\\\\${normalized.slice(8)}`;
+  } else {
+    normalized = normalized.replace(/^\\\\\?\\/, '');
+  }
   const m = /^([A-Za-z]):[\\/](.*)$/.exec(normalized);
   if (!m) return normalized.replace(/\\/g, '/');
   const drive = m[1].toLowerCase();
