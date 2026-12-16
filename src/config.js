@@ -2,7 +2,7 @@
 // Zero-config is supported: missing file → defaults.
 
 import path from 'node:path';
-import { configError } from './errors.js';
+import { configError, stripBom } from './errors.js';
 import { matchGlob } from './glob.js';
 
 export const CONFIG_FILE = 'snipci.config.json';
@@ -84,7 +84,7 @@ export function loadConfig(root, { fs, configPath = null } = {}) {
   }
   let raw;
   try {
-    raw = JSON.parse(text);
+    raw = JSON.parse(stripBom(text));
   } catch (err) {
     throw configError(`invalid JSON: ${err.message}`, CONFIG_FILE);
   }

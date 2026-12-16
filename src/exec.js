@@ -75,25 +75,28 @@ export function killTree(pid, { platform, spawnImpl = spawn } = {}) {
   }
 }
 
+// Chunks are buffered as RAW BYTES and decoded exactly once, in finish().
+// Decoding per chunk corrupts multibyte UTF-8 sequences that straddle a
+// pipe-chunk boundary into U+FFFD at OS-scheduling-dependent split points,
+// which would make snippet output (and expect= comparisons, failure diffs)
+// nondeterministic across runs.
 function appendCapped(store, chunk) {
-  if (store.bytes >= OUTPUT_LIMIT) {
-    store.truncated = true;
-    return;
-  }
-  const remaining = OUTPUT_LIMIT - store.bytes;
-  const text = chunk.toString('utf8');
-  if (Buffer.byteLength(text, 'utf8') > remaining) {
-    store.text += Buffer.from(text, 'utf8').subarray(0, remaining).toString('utf8');
-    store.bytes = OUTPUT_LIMIT;
-    store.truncated = true;
-    return;
-  }
-  store.text += text;
-  store.bytes += Buffer.byteLength(text, 'utf8');
+  const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+  store.bytes += buf.length;
+  if (store.bytes > OUTPUT_LIMIT) store.truncated = true;
+  if (store.keptBytes >= OUTPUT_LIMIT) return;
+  const take = Math.min(buf.length, OUTPUT_LIMIT - store.keptBytes);
+  store.chunks.push(buf.subarray(0, take));
+  store.keptBytes += take;
 }
 
 function finish(store) {
-  return store.truncated ? store.text + TRUNCATION_MARKER : store.text;
+  const text = Buffer.concat(store.chunks, store.keptBytes).toString('utf8');
+  return store.truncated ? text + TRUNCATION_MARKER : text;
+}
+
+function newStore() {
+  return { chunks: [], bytes: 0, keptBytes: 0, truncated: false };
 }
 
 /**
@@ -105,8 +108,8 @@ export function createExec({ spawnImpl = spawn, platform = process.platform } = 
   return function exec(file, args, { cwd, env, timeoutMs = 0 } = {}) {
     return new Promise((resolve) => {
       let child;
-      const out = { text: '', bytes: 0, truncated: false };
-      const err = { text: '', bytes: 0, truncated: false };
+      const out = newStore();
+      const err = newStore();
 
       try {
         child = spawnImpl(file, args, {

@@ -2,6 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -79,6 +80,37 @@ test('output is capped at 64KB with a truncation marker', async () => {
   assert.ok(result.stdout.length < big.length);
   assert.ok(result.stdout.endsWith(TRUNCATION_MARKER));
   assert.ok(result.stdout.length <= OUTPUT_LIMIT + TRUNCATION_MARKER.length);
+});
+
+test('exec decodes multibyte UTF-8 split across pipe chunks without corruption', async () => {
+  // Per-chunk decoding used to turn a codepoint straddling a chunk boundary
+  // into U+FFFDs at scheduling-dependent points (nondeterministic output).
+  const expected = 'héllo wörld 🔥 done — ünïcode';
+  const full = Buffer.from(expected, 'utf8');
+  const emojiAt = full.indexOf(0xf0); // first byte of the 4-byte 🔥
+  assert.ok(emojiAt > 0);
+  const chunks = [
+    full.subarray(0, emojiAt + 2), // ends mid-emoji
+    full.subarray(emojiAt + 2, emojiAt + 3), // single continuation byte
+    full.subarray(emojiAt + 3),
+  ];
+  const fakeSpawn = () => {
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.stderr = new EventEmitter();
+    child.pid = 4242;
+    child.kill = () => true;
+    process.nextTick(() => {
+      for (const c of chunks) child.stdout.emit('data', c);
+      child.emit('close', 0, null);
+    });
+    return child;
+  };
+  const exec = createExec({ spawnImpl: fakeSpawn });
+  const result = await exec('whatever', [], { env: {} });
+  assert.equal(result.exitCode, 0);
+  assert.equal(result.stdout, expected);
+  assert.ok(!result.stdout.includes('\uFFFD'), 'no replacement chars from split codepoints');
 });
 
 test('makeWhich resolves executables from PATH (case-insensitive ext on win32)', () => {

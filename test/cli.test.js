@@ -16,7 +16,7 @@ test('--help exits 0 and documents commands, directives, exit codes', () => {
 });
 
 test('--version exits 0 and matches package.json', () => {
-  const pkg = JSON.parse(fs.readFileSync(path.join(BASE, 'package.json'), 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync(path.join(BASE, 'package.json'), 'utf8').replace(/^\uFEFF/, ''));
   const res = runCli(['--version']);
   assert.equal(res.code, 0);
   assert.equal(res.stdout.trim(), `snipci ${pkg.version}`);
@@ -45,6 +45,17 @@ test('invalid config JSON exits 2 naming the file', () => {
   assert.equal(res.code, 2);
   assert.match(res.stderr, /invalid JSON/);
   assert.match(res.stderr, /snipci\.config\.json/);
+});
+
+test('config file with a UTF-8 BOM loads (Windows editors)', () => {
+  const dir = tmpDir('snipci-cfgbom-');
+  writeFixture(dir, 'snipci.config.json', `\uFEFF${JSON.stringify({ version: 1, default: 'skip' })}`);
+  writeFixture(dir, 'doc.md', '```javascript\nconsole.log("never");\n```\n');
+  const res = runCli(['run', 'doc.md', '--format', 'json'], { cwd: dir });
+  assert.equal(res.code, 0, res.stderr);
+  const [result] = JSON.parse(res.stdout).results;
+  assert.equal(result.status, 'skipped');
+  assert.equal(result.reason, 'default-skip');
 });
 
 test('unknown config key exits 2', () => {

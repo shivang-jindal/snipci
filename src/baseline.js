@@ -2,7 +2,7 @@
 // not fail CI (SPEC §5 step 3).
 
 import path from 'node:path';
-import { configError } from './errors.js';
+import { configError, stripBom } from './errors.js';
 
 export function loadBaseline(root, config, { fs } = {}) {
   const file = path.join(root, config.baseline.file);
@@ -15,7 +15,7 @@ export function loadBaseline(root, config, { fs } = {}) {
   }
   let raw;
   try {
-    raw = JSON.parse(text);
+    raw = JSON.parse(stripBom(text));
   } catch (err) {
     throw configError(`invalid JSON: ${err.message}`, config.baseline.file);
   }

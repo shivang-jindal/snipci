@@ -40,3 +40,15 @@ export function usageError(message) {
 export function configError(message, file = null) {
   return new SnipciError(message, { code: 'ERR_CONFIG', exitCode: 2, file });
 }
+
+/**
+ * Strip a leading UTF-8 BOM from text read off disk. Windows editors and
+ * PowerShell redirects routinely write one; JSON.parse does not tolerate
+ * it, so every JSON loader (config, baseline, our own package.json) must
+ * strip it first instead of reporting valid JSON as malformed (or, for
+ * --version, silently falling back to 0.0.0).
+ */
+export function stripBom(text) {
+  const s = String(text ?? '');
+  return s.charCodeAt(0) === 0xfeff ? s.slice(1) : s;
+}

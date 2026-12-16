@@ -171,7 +171,7 @@ Zero runtime dependencies — Node ≥ 20 only. No `npm install`, no lockfile.
 node src/cli.js --help          # usage, directives, exit codes
 node src/cli.js run README.md   # self-hosting gate (also asserted by the test suite)
 node src/cli.js check           # CI gate: exit 1 on failures not in the baseline
-node --test test/               # 80 tests (parser, fixture, env-isolation, exit-code, self-tests)
+node --test test/               # 83 tests (parser, fixture, env-isolation, exit-code, self-tests)
 ```
 
 (`run-tests.js` + `test/package.json` are a portability shim: on Node ≥ 21 the
@@ -188,7 +188,7 @@ console.log("snipci: docs do not lie");
 
 ## v0 status
 
-**Shipped, covered by 80 passing tests:**
+**Shipped, covered by 83 passing tests:**
 
 - Markdown fence extraction: ` ``` `/`~~~` fences ≥ 3 long, info strings,
   nested blocks (4-backtick demos keep their inner fences), CRLF/CR input,
@@ -207,7 +207,10 @@ console.log("snipci: docs do not lie");
 - Execution hygiene: `spawn` with `shell:false`, clean env allowlist
   (`PATH`, `SYSTEMROOT`, `TEMP`, `LANG`), fresh temp working dir per snippet,
   timeout kills the process tree (`taskkill /T /F` on win32, process group on
-  POSIX), stdout/stderr capped at 64 KB
+  POSIX), stdout/stderr capped at 64 KB with byte-safe decoding (multibyte
+  UTF-8 split across pipe chunks decodes intact, never U+FFFD noise).
+  JSON loaders (config, baseline, `--version`) tolerate a UTF-8 BOM, as
+  Windows editors write one by default
 - Planner + config: `snipci.config.json` (paths, ignore, default run/skip,
   timeout, baseline file), `--changed-only` via `git diff --name-only` with
   full-run fallback outside git, `.snipci-baseline.json` (known failures still

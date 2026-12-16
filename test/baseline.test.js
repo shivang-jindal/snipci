@@ -58,6 +58,18 @@ test('--update-baseline records current failures and silences them', () => {
   assert.equal(JSON.parse(rerun.stdout).summary.baselineKnown, 1);
 });
 
+test('baseline file with a UTF-8 BOM loads (Windows editors)', () => {
+  const { dir, id } = setupWorkspace('snipci-basebom-');
+  fs.writeFileSync(
+    path.join(dir, '.snipci-baseline.json'),
+    `\uFEFF${JSON.stringify({ version: 1, ids: [id] }, null, 2)}\n`,
+    'utf8',
+  );
+  const res = runCli(['run', 'doc.md', '--format', 'json'], { cwd: dir });
+  assert.equal(res.code, 0, res.stderr);
+  assert.equal(JSON.parse(res.stdout).results[0].baselineKnown, true);
+});
+
 test('malformed baseline file is a config error (exit 2)', () => {
   const dir = tmpDir('snipci-base4-');
   fs.writeFileSync(path.join(dir, 'doc.md'), '```javascript\nconsole.log(1);\n```\n', 'utf8');

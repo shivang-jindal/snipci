@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from './args.js';
-import { SnipciError } from './errors.js';
+import { SnipciError, stripBom } from './errors.js';
 import { createExec, makeWhich } from './exec.js';
 import { runCommand, listCommand, initCommand, printHelp } from './commands.js';
 
@@ -29,7 +29,7 @@ const HERE = path.dirname(fileUrlToPath(import.meta.url));
 
 function readVersion() {
   try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'package.json'), 'utf8'));
+    const pkg = JSON.parse(stripBom(fs.readFileSync(path.join(HERE, '..', 'package.json'), 'utf8')));
     return pkg.version ?? '0.0.0';
   } catch {
     return '0.0.0';
