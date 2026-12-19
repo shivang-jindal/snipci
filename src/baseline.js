@@ -2,10 +2,29 @@
 // not fail CI (SPEC §5 step 3).
 
 import path from 'node:path';
+import { mkdirSync } from 'node:fs';
 import { configError, stripBom } from './errors.js';
 
+/**
+ * Resolve the configured baseline file, refusing anything outside the repo
+ * root: a committed config must not make snipci read or WRITE arbitrary paths
+ * on the machine running it.
+ */
+export function resolveBaselinePath(root, config) {
+  const rootAbs = path.resolve(root);
+  const file = path.resolve(rootAbs, config.baseline.file);
+  const rel = path.relative(rootAbs, file);
+  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+    throw configError(
+      `baseline file must stay inside the repository root (got "${config.baseline.file}")`,
+      config.baseline.file,
+    );
+  }
+  return file;
+}
+
 export function loadBaseline(root, config, { fs } = {}) {
-  const file = path.join(root, config.baseline.file);
+  const file = resolveBaselinePath(root, config);
   let text;
   try {
     text = fs.readFileSync(file, 'utf8');
@@ -27,9 +46,11 @@ export function loadBaseline(root, config, { fs } = {}) {
 }
 
 export function writeBaseline(failures, root, config, { fs } = {}) {
-  const file = path.join(root, config.baseline.file);
+  const file = resolveBaselinePath(root, config);
   const ids = [...new Set(failures.map((f) => f.id))].sort();
   const payload = `${JSON.stringify({ version: 1, ids }, null, 2)}\n`;
+  // A configured nested path (e.g. ".snipci/baseline.json") must work.
+  mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, payload, 'utf8');
   return { file, ids };
 }

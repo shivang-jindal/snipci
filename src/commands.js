@@ -57,7 +57,7 @@ export async function runCommand(optsIn, io) {
   const notes = [...planned.notes];
 
   const t0 = io.now();
-  const { results, internal } = await runAll(planned.snippets, {
+  const { results, internal, stoppedEarly } = await runAll(planned.snippets, {
     root: io.root,
     exec: io.exec,
     env: io.env,
@@ -66,9 +66,11 @@ export async function runCommand(optsIn, io) {
     tmpdir: io.tmpdir,
     fs: io.fs,
     jobs: opts.jobs,
+    failFast: opts.failFast,
     defaultTimeout: config.timeout,
   });
   const durationMs = io.now() - t0;
+  if (stoppedEarly) notes.push('fail-fast: stopped after the first failing snippet');
 
   if (opts.updateBaseline) {
     const failures = results.filter((r) => r.status === 'fail' || r.status === 'error');
@@ -196,6 +198,8 @@ Options:
   --baseline              consult the .snipci-baseline.json file (default: on)
   --no-baseline           ignore the baseline file
   --update-baseline       rewrite the baseline from current results
+  --fail-fast             stop after the first failing snippet (baseline-known
+                          failures do not stop it)
   --config <path>         config file (default: snipci.config.json)
   --jobs <n>              run snippets with N parallel workers (default: 1,
                           report order unchanged)

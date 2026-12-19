@@ -132,9 +132,13 @@ export async function runAll(snippets, ctx) {
   const results = new Array(snippets.length);
   const internalByIndex = [];
   let next = 0;
+  let failed = false;
 
   async function worker() {
     for (;;) {
+      // --fail-fast: stop scheduling new snippets once one has failed CI.
+      // Snippets already in flight finish; the rest are reported as skipped.
+      if (ctx.failFast && failed) return;
       const i = next++;
       if (i >= snippets.length) return;
       const snippet = snippets[i];
@@ -149,6 +153,7 @@ export async function runAll(snippets, ctx) {
         result.internal = `${snippet.path}:${snippet.line}: ${err?.message ?? String(err)}`;
       }
       if (result.internal) internalByIndex.push([i, result.internal]);
+      if ((result.status === 'fail' || result.status === 'error') && !result.baselineKnown) failed = true;
       results[i] = result;
     }
   }
@@ -157,8 +162,20 @@ export async function runAll(snippets, ctx) {
   for (let w = 0; w < Math.min(jobs, Math.max(1, snippets.length)); w++) pool.push(worker());
   await Promise.all(pool);
 
+  // Fill snippets that never ran because of --fail-fast: a missing entry would
+  // read as a hole in the report, so they are honest skips with a reason.
+  let stoppedEarly = false;
+  for (let i = 0; i < snippets.length; i++) {
+    if (results[i] !== undefined) continue;
+    stoppedEarly = true;
+    const skipped = baseResult(snippets[i]);
+    skipped.status = 'skipped';
+    skipped.reason = 'fail-fast';
+    results[i] = skipped;
+  }
+
   // Parallel workers finish out of order; report internals in snippet order so
   // even stderr stays byte-identical to a sequential run.
   internalByIndex.sort((a, b) => a[0] - b[0]);
-  return { results, internal: internalByIndex.map(([, msg]) => msg) };
+  return { results, internal: internalByIndex.map(([, msg]) => msg), stoppedEarly };
 }

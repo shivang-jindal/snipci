@@ -43,16 +43,19 @@ Annotate nothing by default. Fence meta where you need control:
 ````markdown snipci="skip reason=docs-demo"
 ```ts title=quickstart
 import { connect } from "acme";
-const c = await connect();          // snipci: run
-console.log(c.ping());              // snipci: expect "pong"
+const c = await connect();
+console.log(c.ping());
+// snipci: expect "pong"
 ```
 
 ```bash
-npm install acme                    # snipci: skip  (network)
+# snipci: skip  (network)
+npm install acme
 ```
 
 ```python
-from acme import connect            # snipci: expect-error  (renamed in v3)
+# snipci: expect-error  (renamed in v3)
+from acme import connect
 ```
 ````
 
@@ -188,7 +191,7 @@ console.log("snipci: docs do not lie");
 
 ## v0 status
 
-**Shipped, covered by 87 passing tests:**
+**Shipped, covered by 91 passing tests:**
 
 - Markdown fence extraction: ` ``` `/`~~~` fences â‰¥ 3 long, info strings,
   nested blocks (4-backtick demos keep their inner fences), CRLF/CR input,
@@ -215,7 +218,9 @@ console.log("snipci: docs do not lie");
 - Planner + config: `snipci.config.json` (paths, ignore, default run/skip,
   timeout, baseline file), `--changed-only` via `git diff --name-only` with
   full-run fallback outside git, `.snipci-baseline.json` (known failures still
-  run and are reported but do not fail CI), `--update-baseline`
+  run and are reported but do not fail CI), `--update-baseline`, `--fail-fast`
+  (stop scheduling after the first CI-failing snippet; the rest are reported
+  as skipped with reason `fail-fast`)
 - CLI: `snipci run|check|list|init|help|version`, terminal table with
   per-file counts/durations and an expected-vs-actual line diff,
   `--format json`, exit codes 0/1/2/3 per SPEC

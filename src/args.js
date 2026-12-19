@@ -14,6 +14,7 @@ export function defaultOptions() {
     all: false,
     baseline: true,
     updateBaseline: false,
+    failFast: false,
     force: false,
     quiet: false,
     verbose: false,
@@ -79,6 +80,10 @@ export function parseArgs(argv) {
     }
     if (arg === '--update-baseline') {
       opts.updateBaseline = true;
+      continue;
+    }
+    if (arg === '--fail-fast') {
+      opts.failFast = true;
       continue;
     }
     if (arg === '--force') {

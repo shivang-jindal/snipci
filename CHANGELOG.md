@@ -4,8 +4,14 @@ All notable changes to `snipci` are documented here. Format: Keep a Changelog; v
 
 ## [Unreleased]
 
+### Added
+
+- `--fail-fast` on run/check: stop scheduling snippets after the first CI-failing one (baseline-known failures do not stop it), report the rest as `skipped` with reason `fail-fast`, and note it in the summary. In-flight snippets still finish.
+
 ### Fixed
 
+- The README quickstart showed trailing-comment directives (`run(); // snipci: run`) that the parser never supported - it reads leading comment lines only - so the example was silently inert. The example now uses the supported form, and a test pins the leading-only behavior.
+- A baseline path could escape the repository root (`"baseline": {"file": "../outside.json"}`): `--update-baseline` would write outside the checkout and the loader would read there. The path is now confined to the root, and a nested baseline path (`.snipci/baseline.json`) gets its directory created instead of an ENOENT.
 - `cwd=` is confined to the repository root: absolute paths, `..` traversal (`cwd=../outside`, `docs/../../x`) are rejected at extraction time with `file:line`, and the runner re-checks the resolved path before executing so a snippet can never run outside the checkout.
 - CLI flags match exactly: `--formatx`, `--jobsx` and `--configx` are now unknown-option errors instead of silently consuming the next argument as `--format`/`--jobs`/`--config`.
 - Conflicting inline directives across lines are hard errors instead of silent last-one-wins: `// snipci: expect=a` followed by `// snipci: expect=b` names both lines; identical repeats still merge.

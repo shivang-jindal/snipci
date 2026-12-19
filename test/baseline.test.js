@@ -78,3 +78,29 @@ test('malformed baseline file is a config error (exit 2)', () => {
   assert.equal(res.code, 2);
   assert.match(res.stderr, /baseline must be/);
 });
+
+test('a baseline path escaping the repository root is refused', () => {
+  const dir = tmpDir('snipci-baseescape-');
+  fs.writeFileSync(path.join(dir, 'doc.md'), '```javascript\nconsole.log(1);\n```\n', 'utf8');
+  fs.writeFileSync(
+    path.join(dir, 'snipci.config.json'),
+    `${JSON.stringify({ baseline: { file: '../outside.json' } })}\n`,
+    'utf8',
+  );
+  const res = runCli(['run', 'doc.md'], { cwd: dir });
+  assert.equal(res.code, 2);
+  assert.match(res.stderr, /baseline file must stay inside the repository root/);
+  assert.equal(fs.existsSync(path.join(dir, '..', 'outside.json')), false);
+});
+
+test('--update-baseline creates a nested baseline directory', () => {
+  const { dir } = setupWorkspace('snipci-basemk-');
+  fs.writeFileSync(
+    path.join(dir, 'snipci.config.json'),
+    `${JSON.stringify({ baseline: { file: '.snipci/baseline.json' } })}\n`,
+    'utf8',
+  );
+  const update = runCli(['run', 'doc.md', '--format', 'json', '--update-baseline'], { cwd: dir });
+  assert.equal(update.code, 0, update.stderr);
+  assert.ok(fs.existsSync(path.join(dir, '.snipci', 'baseline.json')));
+});

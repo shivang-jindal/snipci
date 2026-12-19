@@ -176,3 +176,26 @@ test('invalid --jobs values (0, -1, x) print a usage error and exit 2', () => {
     assert.doesNotMatch(res.stderr, /^\s+at /m, 'no stack traces for usage errors');
   }
 });
+
+test('--fail-fast stops after the first CI-failing snippet and reports the rest as skipped', async () => {
+  const args = parseArgs(['run', 'doc.md', '--format', 'json', '--fail-fast']);
+  const dir = freshDocDir();
+  const calls = [];
+  const exec = async () => {
+    const i = calls.length;
+    calls.push(i);
+    return { exitCode: i === 0 ? 1 : 0, stdout: '', stderr: 'boom', timedOut: false, spawnError: null };
+  };
+  const { io, out } = fakeIo(dir, exec);
+  const code = await runCommand(args, io);
+  assert.equal(code, 1);
+  assert.equal(calls.length, 1, 'no further snippet may be executed');
+  const report = JSON.parse(out.stdout);
+  assert.equal(report.results.length, 4, 'every snippet still appears in the report');
+  assert.equal(report.results[0].status, 'fail');
+  for (const r of report.results.slice(1)) {
+    assert.equal(r.status, 'skipped');
+    assert.equal(r.reason, 'fail-fast');
+  }
+  assert.ok(report.notes.some((n) => /fail-fast/.test(n)));
+});

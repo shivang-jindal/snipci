@@ -178,3 +178,16 @@ test('explicit id= overrides the hash', () => {
   const snippet = buildSnippet(fence, { file: 'doc.md', repoPath: 'doc.md' });
   assert.equal(snippet.id, 'snip-custom-quickstart');
 });
+
+test('only first-line comments are inline directives; a trailing comment is not', () => {
+  // The parser is line-leading by design (a trailing comment could appear in
+  // prose, a string, or a doc example ABOUT snipci).
+  assert.deepEqual(
+    parseInlineDirectives('const c = connect(); // snipci: run', { file: 't.md', startLine: 1 }),
+    {},
+  );
+  assert.deepEqual(
+    parseInlineDirectives('// snipci: run\nconst c = connect();', { file: 't.md', startLine: 1 }),
+    { action: 'run' },
+  );
+});
