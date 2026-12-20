@@ -4,6 +4,8 @@ All notable changes to `snipci` are documented here. Format: Keep a Changelog; v
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-20
+
 ### Added
 
 - `--fail-fast` on run/check: stop scheduling snippets after the first CI-failing one (baseline-known failures do not stop it), report the rest as `skipped` with reason `fail-fast`, and note it in the summary. In-flight snippets still finish.

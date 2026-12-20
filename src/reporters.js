@@ -190,7 +190,7 @@ export function renderTerminal(results, { summary, notes = [], color = false } =
 export function renderJson(results, { summary, notes = [] }) {
   return `${JSON.stringify(
     {
-      snipci: '0.1.0',
+      snipci: '0.2.0',
       summary: {
         files: summary.files,
         snippets: summary.snippets,
